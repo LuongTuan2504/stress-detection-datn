@@ -5,7 +5,7 @@
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-orange.svg)](https://tensorflow.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> **Đồ án tốt nghiệp (DATN)** — Ứng dụng AI phân tích cảm xúc giọng nói và đánh giá mức độ stress theo thời gian thực, sử dụng mô hình CNN-LSTM được huấn luyện trên tập dữ liệu RAVDESS.
+> ** — Ứng dụng AI phân tích cảm xúc giọng nói và đánh giá mức độ stress theo thời gian thực, sử dụng mô hình CNN-LSTM được huấn luyện trên tập dữ liệu RAVDESS.
 
 ---
 
