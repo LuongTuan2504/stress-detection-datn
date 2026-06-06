@@ -1,0 +1,107 @@
+# ─────────────────────────────────────────────
+# PYTHON
+# ─────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+
+# ─────────────────────────────────────────────
+# MÔI TRƯỜNG ẢO (Virtual Environment)
+# ─────────────────────────────────────────────
+venv/
+.venv/
+env/
+.env/
+ENV/
+
+# ─────────────────────────────────────────────
+# BIẾN MÔI TRƯỜNG / BÍ MẬT (NGUY HIỂM - KHÔNG ĐẨY LÊN!)
+# ─────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.secret
+secrets.json
+credentials.json
+service_account.json
+*_key.json
+
+# ─────────────────────────────────────────────
+# DỮ LIỆU ÂM THANH (Dataset lớn - dùng Git LFS hoặc bỏ qua)
+# ─────────────────────────────────────────────
+stress_detection_project/backend/data/Audio_Speech_Actors_01-24/
+stress_detection_project/backend/data/Vietnamese_Audio/
+
+# ─────────────────────────────────────────────
+# FILE MODEL ĐÃ HUẤN LUYỆN (file lớn - nên lưu riêng trên Drive/Hugging Face)
+# ─────────────────────────────────────────────
+stress_detection_project/backend/output/
+stress_detection_project/backend/Saved_Models/
+stress_detection_project/backend/Predictions Data/
+*.h5
+*.joblib
+*.pkl
+*.pb
+*.onnx
+
+# ─────────────────────────────────────────────
+# LOG FILE
+# ─────────────────────────────────────────────
+*.log
+logs/
+
+# ─────────────────────────────────────────────
+# NODE.JS
+# ─────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# ─────────────────────────────────────────────
+# FFMPEG (binary lớn - không cần đưa lên repo)
+# ─────────────────────────────────────────────
+ffmpeg-master-latest-win64-gpl-shared/
+
+# ─────────────────────────────────────────────
+# IDE / EDITOR
+# ─────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ─────────────────────────────────────────────
+# HỆ ĐIỀU HÀNH
+# ─────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─────────────────────────────────────────────
+# JUPYTER NOTEBOOK
+# ─────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ─────────────────────────────────────────────
+# TEMP / CACHE
+# ─────────────────────────────────────────────
+*.tmp
+*.temp
+.cache/
+.pytest_cache/
+.mypy_cache/
+htmlcov/
+.coverage

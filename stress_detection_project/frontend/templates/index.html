@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống dự đoán Stress qua Giọng nói</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #1a1a4e, #24243e);
+            min-height: 100vh;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #667eea, #764ba2, #f64f59);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #aaa;
+            font-size: 0.95rem;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(102,126,234,0.2);
+            border: 1px solid #667eea;
+            color: #667eea;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 650px;
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            color: #ccc;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Record Button */
+        .record-btn {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin: 0 auto 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            box-shadow: 0 0 30px rgba(102,126,234,0.4);
+            color: white;
+        }
+
+        .record-btn:hover { transform: scale(1.05); }
+
+        .record-btn.recording {
+            background: linear-gradient(135deg, #f64f59, #c0392b);
+            box-shadow: 0 0 30px rgba(246,79,89,0.6);
+            animation: pulse 1s infinite;
+        }
+
+        .record-btn .mic-icon { font-size: 1.5rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+
+        /* Upload */
+        .upload-area {
+            border: 2px dashed rgba(255,255,255,0.2);
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #aaa;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: rgba(102,126,234,0.05);
+            color: white;
+        }
+
+        .upload-area input { display: none; }
+        .upload-area .upload-icon { font-size: 1.2rem; font-weight: bold; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;}
+
+        /* Timer */
+        .timer {
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #f64f59;
+            min-height: 36px;
+            margin-bottom: 10px;
+        }
+
+        /* Status */
+        .status {
+            text-align: center;
+            color: #aaa;
+            font-size: 0.9rem;
+            min-height: 24px;
+            margin-bottom: 16px;
+        }
+
+        /* Waveform */
+        canvas {
+            width: 100%;
+            height: 60px;
+            border-radius: 8px;
+            background: rgba(0,0,0,0.2);
+            display: block;
+        }
+
+        /* Result */
+        .result-card {
+            display: none;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 650px;
+            margin-bottom: 20px;
+        }
+
+        .result-main {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 24px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .result-emoji {
+            font-size: 4rem;
+            line-height: 1;
+            display: none; /* Hidden */
+        }
+
+        .result-info h3 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .result-info .stress-badge {
+            display: inline-block;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .result-info .confidence {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+        .result-info .note {
+            color: #f5c26b;
+            font-size: 0.85rem;
+            margin-top: 8px;
+            line-height: 1.5;
+        }
+
+        /* Stress Meter */
+        .stress-meter { margin-bottom: 24px; }
+        .stress-meter label {
+            display: flex;
+            justify-content: space-between;
+            color: #aaa;
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+        }
+        .meter-bar {
+            height: 12px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .meter-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 1s ease;
+        }
+
+        /* Prob bars */
+        .prob-list { display: flex; flex-direction: column; gap: 10px; }
+        .prob-item { display: flex; align-items: center; gap: 10px; }
+        .prob-label { width: 100px; font-size: 0.82rem; color: #ccc; text-align: right; flex-shrink: 0; }
+        .prob-bar-wrap { flex: 1; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
+        .prob-bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+        .prob-pct { width: 45px; font-size: 0.82rem; color: #aaa; text-align: right; }
+
+        /* Divider */
+        .divider {
+            text-align: center;
+            color: #555;
+            margin: 16px 0;
+            font-size: 0.85rem;
+            position: relative;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 42%;
+            height: 1px;
+            background: rgba(255,255,255,0.1);
+        }
+        .divider::before { left: 0; }
+        .divider::after { right: 0; }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #aaa;
+        }
+        .spinner {
+            width: 36px; height: 36px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Warning card */
+        .warn-card {
+            display: none;
+            background: rgba(255, 165, 0, 0.08);
+            border: 1px solid rgba(255, 165, 0, 0.4);
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 650px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .warn-card .warn-icon { font-size: 3rem; margin-bottom: 12px; font-weight: bold; }
+        .warn-card h3 { font-size: 1.1rem; color: #ffb347; margin-bottom: 8px; }
+        .warn-card p  { font-size: 0.9rem; color: #aaa; line-height: 1.6; }
+
+        .footer {
+            text-align: center;
+            color: #555;
+            font-size: 0.8rem;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Stress Detection AI</h1>
+    <span class="badge">CNN 1D · MFCC · Accuracy 94.25%</span>
+</div>
+
+<!-- Input Card -->
+<div class="card">
+    <h2>Thu âm hoặc tải file lên</h2>
+
+    <!-- Record -->
+    <button class="record-btn" id="recordBtn" onclick="toggleRecord()">
+        <span class="mic-icon">MIC</span>
+        <span id="recordLabel">Nhấn để thu âm</span>
+    </button>
+
+    <div class="timer" id="timer"></div>
+    <div class="status" id="status">Nhấn nút để bắt đầu thu âm (3 giây)</div>
+    <canvas id="waveform"></canvas>
+
+    <div class="divider">hoặc</div>
+
+    <!-- Upload -->
+    <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">UPLOAD</div>
+        <div>Kéo thả hoặc <strong>chọn file audio</strong></div>
+        <div style="font-size:0.8rem; margin-top:4px;">Hỗ trợ: .wav, .mp3, .ogg</div>
+        <input type="file" id="fileInput" accept=".wav,.mp3,.ogg,.webm" onchange="uploadFile(this)">
+    </div>
+</div>
+
+<!-- Loading -->
+<div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div>Đang phân tích giọng nói...</div>
+</div>
+
+<!-- Warning Card (không có âm thanh) -->
+<div class="warn-card" id="warnCard">
+    <div class="warn-icon">!</div>
+    <h3>Không ghi nhận được giọng nói!</h3>
+    <p>Chưa được ghi âm hoặc file âm thanh quá nhỏ.<br>Vui lòng <strong>ghi âm lại</strong> hoặc <strong>tải file âm thanh khác lên</strong> để hệ thống có thể phân tích.</p>
+</div>
+
+<!-- Warning Card (không đủ độ tin cậy) -->
+<div class="warn-card" id="lowConfCard">
+    <div class="warn-icon">?</div>
+    <h3>Không đủ độ tin cậy để phân tích!</h3>
+    <p>Mô hình không thể xác định rõ trạng thái cảm xúc (dưới ngưỡng <span id="confThreshLevel"></span>%).<br>Hãy <strong>nói to, rõ hơn, gần micro hơn</strong> và thử ghi lại.</p>
+</div>
+
+<!-- Result Card -->
+<div class="result-card" id="resultCard">
+    <h2>Kết quả phân tích</h2>
+
+    <div class="result-main">
+        <div class="result-info">
+            <h3 id="resEmotion">-</h3>
+            <div class="stress-badge" id="resBadge">-</div>
+            <div class="confidence" id="resConf">-</div>
+            <div class="note" id="resNote" style="display:none;"></div>
+        </div>
+    </div>
+
+    <div class="stress-meter">
+        <label>
+            <span>Mức độ Stress</span>
+            <span id="resScore">-</span>
+        </label>
+        <div class="meter-bar">
+            <div class="meter-fill" id="resMeter" style="width:0%"></div>
+        </div>
+    </div>
+
+    <div style="color:#aaa; font-size:0.85rem; margin-bottom:10px;">Xác suất từng lớp:</div>
+    <div class="prob-list" id="probList"></div>
+</div>
+
+<div class="footer">
+    Lương Hồng Tuấn · MSSV: 522100179 · ĐH Phương Đông<br>
+    GVHD: TS. Nguyễn Đức Thủy
+</div>
+
+<script>
+    let mediaRecorder = null;
+    let audioChunks   = [];
+    let isRecording   = false;
+    let countdown     = null;
+    let animFrame     = null;
+    let analyser      = null;
+    let dataArray     = null;
+    const canvas      = document.getElementById('waveform');
+    const ctx         = canvas.getContext('2d');
+
+    // ── Waveform animation ──────────────────────
+    function drawWave() {
+        animFrame = requestAnimationFrame(drawWave);
+        if (!analyser) return;
+        analyser.getByteTimeDomainData(dataArray);
+        canvas.width = canvas.offsetWidth;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.lineWidth   = 2;
+        ctx.strokeStyle = '#667eea';
+        ctx.beginPath();
+        const sliceWidth = canvas.width / dataArray.length;
+        let x = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+            const v = dataArray[i] / 128;
+            const y = (v * canvas.height) / 2;
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            x += sliceWidth;
+        }
+        ctx.lineTo(canvas.width, canvas.height / 2);
+        ctx.stroke();
+    }
+
+    // ── Record ───────────────────────────────────
+    async function toggleRecord() {
+        if (isRecording) return;
+        isRecording = true;
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+            // Setup analyser
+            const audioCtx = new AudioContext();
+            const source   = audioCtx.createMediaStreamSource(stream);
+            analyser        = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            dataArray       = new Uint8Array(analyser.frequencyBinCount);
+            source.connect(analyser);
+            drawWave();
+
+            // Setup recorder
+            mediaRecorder = new MediaRecorder(stream);
+            audioChunks   = [];
+            mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+            mediaRecorder.onstop = async () => {
+                stream.getTracks().forEach(t => t.stop());
+                cancelAnimationFrame(animFrame);
+                analyser = null;
+                const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                await sendAudio(blob);
+                isRecording = false;
+                document.getElementById('recordBtn').classList.remove('recording');
+                document.getElementById('recordLabel').textContent = 'Nhấn để thu âm';
+            };
+
+            mediaRecorder.start();
+            document.getElementById('recordBtn').classList.add('recording');
+
+            // Countdown 3 giây
+            let sec = 3;
+            document.getElementById('timer').textContent = sec + 's';
+            document.getElementById('status').textContent = 'Đang thu âm... Hãy nói ngay!';
+            document.getElementById('recordLabel').textContent = 'Đang thu...';
+
+            countdown = setInterval(() => {
+                sec--;
+                if (sec > 0) {
+                    document.getElementById('timer').textContent = sec + 's';
+                } else {
+                    clearInterval(countdown);
+                    document.getElementById('timer').textContent = '';
+                    document.getElementById('status').textContent = 'Đang xử lý...';
+                    mediaRecorder.stop();
+                }
+            }, 1000);
+
+        } catch (err) {
+            isRecording = false;
+            document.getElementById('status').textContent = 'Không truy cập được microphone!';
+        }
+    }
+
+    // ── Upload file ──────────────────────────────
+    async function uploadFile(input) {
+        const file = input.files[0];
+        if (!file) return;
+        document.getElementById('status').textContent = `File: ${file.name}`;
+        await sendAudio(file);
+    }
+
+    // ── Gửi audio lên API ────────────────────────
+    async function sendAudio(blob) {
+        document.getElementById('loading').style.display    = 'block';
+        document.getElementById('resultCard').style.display = 'none';
+        document.getElementById('warnCard').style.display   = 'none';
+        document.getElementById('lowConfCard').style.display = 'none';
+
+        const formData = new FormData();
+        formData.append('file', blob, 'audio.webm');
+
+        try {
+            const res  = await fetch('/predict', { method: 'POST', body: formData });
+            const json = await res.json();
+
+            if (res.ok && json.status === 'success') {
+                showResult(json.data);
+            } else if (res.status === 422 && json.error_code === 'SILENCE_DETECTED') {
+                showSilenceWarning();
+            } else if (res.status === 422 && json.error_code === 'LOW_CONFIDENCE') {
+                showLowConfWarning();
+            } else {
+                document.getElementById('status').textContent = 'Lỗi: ' + (json.detail || 'Không xác định');
+            }
+        } catch (err) {
+            document.getElementById('status').textContent = 'Không kết nối được server!';
+        } finally {
+            document.getElementById('loading').style.display = 'none';
+        }
+    }
+
+    // ── Hiển thị cảnh báo im lặng ────────────────
+    function showSilenceWarning() {
+        document.getElementById('status').textContent      = 'Chưa ghi nhận âm thanh';
+        document.getElementById('warnCard').style.display  = 'block';
+        document.getElementById('resultCard').style.display= 'none';
+        document.getElementById('warnCard').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // ── Hiển thị cảnh báo độ tin cậy thấp ────────
+    function showLowConfWarning() {
+        document.getElementById('status').textContent        = 'Dự đoán không chắc chắn';
+        document.getElementById('lowConfCard').style.display = 'block';
+        document.getElementById('resultCard').style.display  = 'none';
+        document.getElementById('lowConfCard').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // ── Hiển thị kết quả ─────────────────────────
+    function showResult(data) {
+        document.getElementById('status').textContent = 'Phân tích hoàn tất!';
+        document.getElementById('resultCard').style.display = 'block';
+        document.getElementById('warnCard').style.display = 'none';
+        document.getElementById('lowConfCard').style.display = 'none';
+
+        document.getElementById('resEmotion').textContent  = data.emotion;
+        document.getElementById('resConf').textContent     = `Độ tin cậy: ${data.confidence}%`;
+        document.getElementById('resScore').textContent    = `${data.stress_score}/100`;
+        const note = document.getElementById('resNote');
+        note.style.display = data.note ? 'block' : 'none';
+        note.textContent = data.note || '';
+
+        const badge = document.getElementById('resBadge');
+        badge.textContent   = data.is_uncertain ? 'Kết quả tạm thời' : `Stress ${data.stress_level}`;
+        badge.style.background = data.color + '33';
+        badge.style.color      = data.color;
+        badge.style.border     = `1px solid ${data.color}`;
+
+        const meter = document.getElementById('resMeter');
+        meter.style.width      = data.stress_score + '%';
+        meter.style.background = data.color;
+
+        // Prob bars
+        const probList = document.getElementById('probList');
+        probList.innerHTML = '';
+        const labelMap = {
+            'male_angry'  : 'Tức giận',
+            'male_calm'   : 'Bình tĩnh',
+            'male_fearful': 'Sợ hãi',
+            'male_happy'  : 'Vui vẻ',
+            'male_sad'    : 'Buồn bã',
+        };
+        const colorMap = {
+            'male_angry'  : '#E74C3C',
+            'male_calm'   : '#2ECC71',
+            'male_fearful': '#E67E22',
+            'male_happy'  : '#F1C40F',
+            'male_sad'    : '#3498DB',
+        };
+        const sorted = Object.entries(data.all_probs).sort((a,b) => b[1]-a[1]);
+        sorted.forEach(([label, prob]) => {
+            probList.innerHTML += `
+                <div class="prob-item">
+                    <div class="prob-label">${labelMap[label] || label}</div>
+                    <div class="prob-bar-wrap">
+                        <div class="prob-bar-fill" style="width:${prob}%; background:${colorMap[label]}"></div>
+                    </div>
+                    <div class="prob-pct">${prob}%</div>
+                </div>`;
+        });
+
+        resultCard.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Set variable threshold
+    document.addEventListener("DOMContentLoaded", async () => {
+        try {
+            const healthRes = await fetch('/health');
+            const data = await healthRes.json();
+            if(data.threshold) {
+                document.getElementById('confThreshLevel').textContent = data.threshold.replace('%','');
+            }
+        } catch(e) {}
+    });
+</script>
+</body>
+</html>

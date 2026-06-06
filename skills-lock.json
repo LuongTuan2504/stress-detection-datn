@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "skills": {
+    "ai-engineer": {
+      "source": "sickn33/antigravity-awesome-skills",
+      "sourceType": "github",
+      "computedHash": "854935520f6d01c8cbe9ce3914c50f1b900252e87fde16e9e750e8e7b957ba6e"
+    },
+    "essay": {
+      "source": "clyderankin/essay-skills",
+      "sourceType": "github",
+      "computedHash": "c21caa8b5ca9498c901cb2b07913f042119b6bcb18cf4e1bd5b3a562c4678806"
+    }
+  }
+}
